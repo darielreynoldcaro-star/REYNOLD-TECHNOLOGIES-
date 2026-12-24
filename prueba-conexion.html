@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#090b0a"><title>Prueba de conexión</title>
+<style>
+body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:#090b0a;color:#f4f7f4;margin:0 auto;padding:20px 18px 60px;max-width:640px}
+h1{font-size:27px;margin:10px 0 6px;letter-spacing:-.4px}h2{font-size:14px;color:#9aa69e;margin:22px 0 6px;font-weight:700}p,small{color:#9aa69e}
+button,input{font:inherit;border-radius:12px;border:1px solid #27332b;background:#121714;color:inherit;padding:13px 16px;min-height:50px}
+button{background:#8cf044;color:#10150e;font-weight:800;border:0}button.s{background:#121714;color:#f4f7f4;border:1px solid #27332b}button:disabled{opacity:.5}
+input{width:100%;box-sizing:border-box;margin:6px 0;font-size:16px}.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}
+.r{display:flex;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid #27332b;border-radius:12px;margin:6px 0;background:#121714}.r span:first-child{min-width:0;overflow-wrap:anywhere}
+.ok b{color:#8cf044}.no b{color:#ff6b6b}.w b{color:#9aa69e}#sum{font-weight:800;color:#f4f7f4}
+</style></head><body>
+<h1>Prueba de conexión</h1>
+<p>Ábrela con tus <b>datos móviles de Cuba, sin VPN</b>. Comprueba qué servicios responden desde tu conexión. Al terminar pulsa «Copiar resultado» y mándaselo a quien te ayuda. Si una página abre, eso no garantiza que te dejen crear una cuenta en ese servicio.</p>
+<label for="u"><small>Opcional: añade tus propios enlaces (separados por espacio), por ejemplo el de tu app</small></label>
+<input id="u" inputmode="url" autocomplete="off" placeholder="https://mi-app.pages.dev">
+<div class="row"><button id="go">Empezar prueba</button><button id="cp" class="s">Copiar resultado</button></div>
+<p id="sum"></p><div id="o"></div>
+<script>
+const TMO=+new URLSearchParams(location.search).get('t')||9000;
+const G=[
+['Referencia (deberían abrir)',[['Wikipedia','https://www.wikipedia.org/'],['Google','https://www.google.com/generate_204']]],
+['Cloudflare',[['cloudflare.com','https://www.cloudflare.com/'],['pages.dev','https://pages.dev/'],['workers.dev','https://workers.dev/'],['DNS 1.1.1.1','https://1.1.1.1/']]],
+['GitHub',[['github.com','https://github.com/'],['Páginas (pages.github.com)','https://pages.github.com/'],['api.github.com','https://api.github.com/'],['raw.githubusercontent.com','https://raw.githubusercontent.com/']]],
+['Servidores y bases de datos',[['Supabase','https://supabase.com/'],['supabase.co (API)','https://supabase.co/'],['Netlify','https://www.netlify.com/'],['netlify.app','https://netlify.app/'],['Vercel','https://vercel.com/'],['vercel.app','https://vercel.app/'],['Render','https://render.com/'],['onrender.com','https://onrender.com/'],['Fly.io','https://fly.io/'],['fly.dev','https://fly.dev/'],['Railway','https://railway.com/'],['Deno Deploy','https://deno.com/'],['Koyeb','https://www.koyeb.com/'],['Appwrite','https://appwrite.io/'],['PocketHost','https://pockethost.io/'],['Firebase','https://firebase.google.com/'],['Heroku','https://www.heroku.com/']]]
+];
+const $=i=>document.getElementById(i);let rows=[];
+async function t(u){const c=new AbortController(),s=performance.now(),id=setTimeout(()=>c.abort(),TMO);
+ try{await fetch(u,{method:'HEAD',mode:'no-cors',cache:'no-store',signal:c.signal});const ms=Math.round(performance.now()-s);c.abort();return{ok:1,ms}}
+ catch(e){return{ok:0,ms:Math.round(performance.now()-s),why:c.signal.aborted?'sin respuesta':'bloqueado'}}finally{clearTimeout(id)}}
+function line(r){return(r.ok?'✓ ':'✗ ')+r.n+(r.ok?' · '+r.ms+' ms':' · '+r.why)}
+function txt(){const ok=rows.filter(r=>r.ok).length;let s='Prueba de conexión LUDEX · '+new Date().toLocaleString('es')+' · red: '+((navigator.connection&&navigator.connection.effectiveType)||'?')+'\n'+ok+' de '+rows.length+' responden\n';let g='';rows.forEach(r=>{if(r.g!==g){g=r.g;s+='\n['+g+']\n'}s+=line(r)+'\n'});return s}
+async function run(){$('go').disabled=true;$('o').innerHTML='';rows=[];$('sum').textContent='Probando…';
+ const list=[];G.forEach(([g,a])=>a.forEach(([n,u])=>list.push({g,n,u})));
+ $('u').value.split(/\s+/).filter(x=>/^https?:\/\//.test(x)).forEach(u=>list.push({g:'Tus enlaces',n:u,u}));
+ const box={};let i=0;
+ const draw=r=>{let d=box[r.g];if(!d){const h=document.createElement('h2');h.textContent=r.g;d=box[r.g]=document.createElement('div');$('o').append(h,d)}const e=document.createElement('div');e.className='r '+(r.ok?'ok':'no');e.innerHTML='<span></span><b></b>';e.children[0].textContent=r.n;e.children[1].textContent=r.ok?'✓ '+r.ms+' ms':'✗ '+r.why;d.append(e)};
+ const w=async()=>{while(i<list.length){const x=list[i++],r=await t(x.u);Object.assign(x,r);rows.push(x);draw(x);$('sum').textContent='Probando… '+rows.length+' de '+list.length}};
+ await Promise.all([w(),w(),w(),w()]);rows.sort((a,b)=>list.indexOf(a)-list.indexOf(b));$('sum').textContent=rows.filter(r=>r.ok).length+' de '+rows.length+' responden';$('go').disabled=false}
+$('go').onclick=run;
+$('cp').onclick=async()=>{const s=txt();try{await navigator.clipboard.writeText(s);$('cp').textContent='¡Copiado!'}catch(e){const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();try{document.execCommand('copy');$('cp').textContent='¡Copiado!'}catch(_){$('cp').textContent='No se pudo copiar'}a.remove()}setTimeout(()=>$('cp').textContent='Copiar resultado',2000)};
+window.__txt=txt;
+</script></body></html>
